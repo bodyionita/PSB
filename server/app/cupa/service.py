@@ -31,17 +31,19 @@ from .models import (
     Phase,
     QuestionView,
     ReleaseRequest,
+    ResetRequest,
     ResultRow,
     ResultView,
     RoundView,
     SeatView,
+    SetView,
     Snapshot,
     StandingRow,
     StartRequest,
     StatusResponse,
 )
-from .pack import QUESTIONS_PER_ROUND, ROUND_TITLES, TOTAL_QUESTIONS, round_of
 from .scoring import (
+    EXACT_POINTS,
     InvalidEstimate,
     canonical,
     error_label,
@@ -231,9 +233,11 @@ class CupaService:
                 return
             await self._require_host(conn, game, session)
             self._require_expected(game, command, Phase.LOBBY)
-            pack_id = await conn.fetchval("SELECT id FROM cupa_packs WHERE active")
+            pack_id = await conn.fetchval(
+                "SELECT id FROM cupa_packs WHERE active AND id = $1", command.set_id
+            )
             if pack_id is None:
-                raise CupaError(409, "NO_PACK", "Setul de intrebari nu este incarcat pe server.")
+                raise CupaError(409, "NO_SET", "Setul acesta nu mai este disponibil. Alege altul.")
             absent = await conn.fetch(
                 "SELECT seat FROM cupa_participants WHERE game_id = $1 AND session_id IS NULL",
                 game["id"],
@@ -281,6 +285,33 @@ class CupaService:
                 now,
             )
 
+    async def reset(self, session: GameSession, command: ResetRequest) -> None:
+        """Abandon a started game in any phase: a fresh lobby where everyone keeps their seat.
+
+        The abandoned game stays stored, but only finished games count in the operator's standings.
+        """
+        async with self._locked() as (conn, game, now):
+            if await self._already_applied(conn, session, command, "reset"):
+                return
+            await self._require_host(conn, game, session)
+            self._require_game(game, command.expected_game_id)
+            if game["phase"] == Phase.LOBBY:
+                raise _stale()
+            await self._record(conn, command, "reset", now)
+            fresh = await self._replace_game(conn, game, now)
+            # Same name and same role: a changed configuration must not hand anyone the host seat.
+            await conn.execute(
+                """
+                UPDATE cupa_participants fresh
+                SET session_id = old.session_id, last_seen_at = old.last_seen_at
+                FROM cupa_participants old
+                WHERE fresh.game_id = $1 AND old.game_id = $2
+                  AND old.name = fresh.name AND old.is_host = fresh.is_host
+                """,
+                fresh["id"],
+                game["id"],
+            )
+
     async def force_new_game(self) -> None:
         """Operator only (CLI): replace the current game whatever its phase, e.g. after a demo."""
         async with self._locked() as (conn, game, now):
@@ -312,7 +343,7 @@ class CupaService:
         )
 
     async def _already_applied(
-        self, conn: asyncpg.Connection, session: GameSession, command: HostCommand, kind: str
+        self, conn: asyncpg.Connection, session: GameSession, command: ResetRequest, kind: str
     ) -> bool:
         """Whether this exact command took effect before (possibly on a game since replaced)."""
         return await conn.fetchval(
@@ -330,7 +361,7 @@ class CupaService:
         )
 
     async def _record(
-        self, conn: asyncpg.Connection, command: HostCommand, kind: str, now: datetime
+        self, conn: asyncpg.Connection, command: ResetRequest, kind: str, now: datetime
     ) -> None:
         try:
             await conn.execute(
@@ -437,7 +468,11 @@ class CupaService:
             now >= game["closes_at"] or await self._everyone_answered(conn, game)
         ):
             await self._score(conn, game)
-            last = game["question_index"] >= TOTAL_QUESTIONS
+            last = not await conn.fetchval(
+                "SELECT EXISTS (SELECT 1 FROM cupa_questions WHERE pack_id = $1 AND position > $2)",
+                game["pack_id"],
+                game["question_index"],
+            )
             phase = Phase.FINISHED if last else Phase.RESULTS
             await self._set_phase(conn, game, phase, now if last else None)
         if phase == game["phase"]:
@@ -589,10 +624,13 @@ class CupaService:
         people = await conn.fetch(
             "SELECT * FROM cupa_participants WHERE game_id = $1 ORDER BY seat", game["id"]
         )
-        pack = await conn.fetchrow(
-            "SELECT demo FROM cupa_packs WHERE id = $1 OR ($1::uuid IS NULL AND active)",
+        demo = await conn.fetchval("SELECT demo FROM cupa_packs WHERE id = $1", game["pack_id"])
+        # The set's outline: which round each question belongs to, without any question.
+        outline = await conn.fetch(
+            "SELECT round, round_title FROM cupa_questions WHERE pack_id = $1 ORDER BY position",
             game["pack_id"],
         )
+        rounds = [row["round"] for row in outline]
         phase = Phase(game["phase"])
         index = game["question_index"]
         me = next((p for p in people if p["session_id"] == session.id), None)
@@ -613,13 +651,14 @@ class CupaService:
         revealed = phase == Phase.FINISHED or (phase == Phase.RESULTS and me is not None)
         if revealed or (phase == Phase.OPEN and me is not None):
             row = await conn.fetchrow(
-                "SELECT prompt, unit FROM cupa_questions WHERE pack_id = $1 AND position = $2",
+                "SELECT prompt, hint, unit FROM cupa_questions"
+                " WHERE pack_id = $1 AND position = $2",
                 game["pack_id"],
                 index,
             )
-            question = QuestionView(prompt=row["prompt"], unit=row["unit"])
+            question = QuestionView(prompt=row["prompt"], hint=row["hint"], unit=row["unit"])
         if revealed:
-            result = await self._result(conn, game, people)
+            result = await self._result(conn, game, people, rounds)
 
         return Snapshot(
             game_id=game["id"],
@@ -627,14 +666,18 @@ class CupaService:
             seq=game["seq"],
             revision=game["revision"],
             phase=phase,
-            demo=bool(pack and pack["demo"]),
-            pack_ready=pack is not None,
+            demo=bool(demo),
+            sets=await self._sets(conn) if phase == Phase.LOBBY and me and me["is_host"] else [],
             server_now=_epoch_ms(self._clock()),
             opens_at=_epoch_ms(game["opens_at"]),
             closes_at=_epoch_ms(game["closes_at"]),
-            round=_round_view(index),
+            round=RoundView(
+                number=rounds[index - 1], total=rounds[-1], title=outline[index - 1]["round_title"]
+            )
+            if index
+            else None,
             question_index=index,
-            total=TOTAL_QUESTIONS,
+            total=len(outline),
             lot_size=sum(p["in_lot"] for p in people),
             answered_count=len(answers),
             roster=[
@@ -660,8 +703,24 @@ class CupaService:
         )
 
     @staticmethod
+    async def _sets(conn: asyncpg.Connection) -> list[SetView]:
+        rows = await conn.fetch(
+            """
+            SELECT k.id, k.name, k.demo,
+                (SELECT count(*) FROM cupa_questions q WHERE q.pack_id = k.id) AS questions,
+                EXISTS (SELECT 1 FROM cupa_games g JOIN cupa_results r ON r.game_id = g.id
+                        WHERE g.pack_id = k.id) AS played
+            FROM cupa_packs k WHERE k.active ORDER BY k.demo, k.imported_at, k.name
+            """
+        )
+        return [SetView(**row) for row in rows]
+
+    @staticmethod
     async def _result(
-        conn: asyncpg.Connection, game: asyncpg.Record, people: list[asyncpg.Record]
+        conn: asyncpg.Connection,
+        game: asyncpg.Record,
+        people: list[asyncpg.Record],
+        rounds: list[int],
     ) -> ResultView:
         index = game["question_index"]
         solution = await conn.fetchrow(
@@ -686,9 +745,10 @@ class CupaService:
 
         current = [r for r in results if r["question_index"] == index]
         current.sort(key=lambda r: (-r["points"], seats[r["participant_id"]]))
-        round_ends = index % QUESTIONS_PER_ROUND == 0
+        round_ends = index == len(rounds) or rounds[index] != rounds[index - 1]
         return ResultView(
             correct=canonical(solution["correct"]),
+            max_points=EXACT_POINTS * index,
             fact=solution["fact"],
             source_title=solution["source_title"],
             source_url=solution["source_url"],
@@ -707,7 +767,7 @@ class CupaService:
             ],
             standings=table(results),
             round_standings=table(
-                r for r in results if round_of(r["question_index"]) == round_of(index)
+                r for r in results if rounds[r["question_index"] - 1] == rounds[index - 1]
             )
             if round_ends
             else None,
@@ -716,13 +776,6 @@ class CupaService:
 
 def _epoch_ms(moment: datetime | None) -> float | None:
     return None if moment is None else moment.timestamp() * 1000
-
-
-def _round_view(index: int) -> RoundView | None:
-    if index < 1:
-        return None
-    number = round_of(index)
-    return RoundView(number=number, total=len(ROUND_TITLES), title=ROUND_TITLES[number - 1])
 
 
 def _allowed_actions(phase: Phase, me: asyncpg.Record | None, *, answered: bool) -> list[Action]:
@@ -741,4 +794,6 @@ def _allowed_actions(phase: Phase, me: asyncpg.Record | None, *, answered: bool)
             actions.append("next")
         elif phase == Phase.FINISHED:
             actions.append("newGame")
+        if phase != Phase.LOBBY:
+            actions.append("reset")
     return actions

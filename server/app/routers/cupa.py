@@ -24,6 +24,7 @@ from ..cupa.models import (
     JoinRequest,
     LeaveRequest,
     ReleaseRequest,
+    ResetRequest,
     Snapshot,
     StartRequest,
     StatusResponse,
@@ -185,5 +186,12 @@ async def next_question(payload: HostCommand, player: Player, cupa: Cupa, hub: E
 @router.post("/new-game", response_model=Snapshot, dependencies=_write)
 async def new_game(payload: HostCommand, player: Player, cupa: Cupa, hub: Events) -> Snapshot:
     await cupa.new_game(player, payload)
+    hub.notify()
+    return await cupa.snapshot(player)
+
+
+@router.post("/reset", response_model=Snapshot, dependencies=_write)
+async def reset(payload: ResetRequest, player: Player, cupa: Cupa, hub: Events) -> Snapshot:
+    await cupa.reset(player, payload)
     hub.notify()
     return await cupa.snapshot(player)

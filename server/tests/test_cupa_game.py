@@ -22,7 +22,7 @@ import pytest
 from fastapi import FastAPI
 
 from app.config import Settings
-from app.cupa.cli import import_pack
+from app.cupa.cli import _retire, import_pack
 from app.cupa.events import GameEvents
 from app.cupa.pack import PackError, load_pack
 from app.cupa.service import CupaService
@@ -35,7 +35,10 @@ pytestmark = pytest.mark.skipif(not DSN, reason="CUPA_TEST_DATABASE_URL is not s
 
 SERVER = Path(__file__).parent.parent
 DEMO = SERVER / "app/cupa/demo_pack.json"
-ANSWERS = [q["correctDecimal"] for q in json.loads(DEMO.read_text())["questions"]]
+SHORT = SERVER / "app/cupa/demo_short.json"
+QUESTIONS = json.loads(DEMO.read_text())["questions"]
+ANSWERS = [q["correctDecimal"] for q in QUESTIONS]
+ROUND_ENDS = {2, 10, 16, 20, 26}
 NAMES = ["Ana", "Bob", "Cati", "Dan", "Ema", "Flo", "Gazda", "Hugo"]
 HOST_SEAT = 7
 GROUP, HOST = "piramida", "sarcofag-42"
@@ -96,6 +99,7 @@ class Phone:
             "expectedQuestionIndex": self.snap["questionIndex"],
             "expectedRevision": self.snap["revision"],
             "idempotencyKey": str(uuid4()),
+            "setId": self.snap["sets"][0]["id"] if self.snap["sets"] else str(uuid4()),
             **extra,
         }
 
@@ -267,7 +271,7 @@ async def test_picking_the_host_name_does_not_make_a_host(world):
     assert (await impostor.join(code=GROUP)).json()["code"] == "BAD_CODE"
     assert (await impostor.look())["me"] is None
     assert (await impostor.join(seat=1)).status_code == 200
-    for path in ("start", "next", "new-game"):
+    for path in ("start", "next", "new-game", "reset"):
         assert (await impostor.post(path, impostor.command())).json()["code"] == "HOST_ONLY"
     body = {"gameId": impostor.snap["gameId"], "seat": 2}
     assert (await impostor.post("release", body)).json()["code"] == "HOST_ONLY"
@@ -310,8 +314,8 @@ async def test_start_without_a_pack_is_refused(world):
     async with world.db.acquire() as conn:
         await conn.execute("UPDATE cupa_packs SET active = false")
     host, *_ = await world.seated(8)
-    assert (await host.look())["packReady"] is False
-    assert (await host.post("start", host.command())).json()["code"] == "NO_PACK"
+    assert (await host.look())["sets"] == []
+    assert (await host.post("start", host.command())).json()["code"] == "NO_SET"
 
 
 async def test_simultaneous_and_repeated_start_apply_once(world):
@@ -372,13 +376,22 @@ async def test_nothing_leaks_before_its_phase(world):
     def assert_hidden(snap: dict, *, prompt: bool) -> None:
         text = json.dumps(snap)
         assert snap["result"] is None
-        for secret in ("Sursa demo", "example.com", "fapt demo", "demo-01"):
+        for secret in ("Sursa demo", "example.com", "fapt demo", "demo-01", "Runda demo 2"):
             assert secret not in text
         assert ("Intrebare demo" in text) is prompt
+        assert ("Indiciu demo" in text) is prompt
 
     await host.look()
+    assert [s["name"] for s in host.snap["sets"]] == ["Repetitie"]
+    for phone in (player, outsider):
+        assert (await phone.look())["sets"] == [] and phone.snap["total"] == 0
     await host.post("start", host.command())
-    assert host.snap["round"] == {"number": 1, "total": 4, "title": "Welcome to Egypt"}
+    assert host.snap["sets"] == [] and host.snap["round"] == {
+        "number": 1,
+        "total": 5,
+        "title": "Runda demo 1",
+    }
+    assert host.snap["total"] == 26
     for phone in (host, player, outsider):
         assert_hidden(await phone.look(), prompt=False)
     world.clock.advance(3)
@@ -404,7 +417,7 @@ async def test_answer_is_final_and_retries_are_harmless(world):
     world.clock.advance(30)
     # The retry whose first response got lost still learns that the answer is stored.
     assert (await player.answer("101")).status_code == 200
-    assert points(player.snap)[player.seat] == 3
+    assert points(player.snap)[player.seat] == 4
 
 
 async def test_answer_window_is_half_open(world):
@@ -424,7 +437,7 @@ async def test_answer_window_is_half_open(world):
     assert (await host.answer("100", index=1)).json()["code"] == "NOT_OPEN"
     await host.look()
     assert host.snap["phase"] == "RESULTS"
-    assert points(host.snap) == {s: 5 if s in (player.seat, other.seat) else 0 for s in range(1, 9)}
+    assert points(host.snap) == {s: 7 if s in (player.seat, other.seat) else 0 for s in range(1, 9)}
     missing = next(r for r in host.snap["result"]["rows"] if r["seat"] == HOST_SEAT)
     assert missing["value"] is None and missing["errorLabel"] is None
 
@@ -445,7 +458,7 @@ async def test_simultaneous_last_answers_score_once(world):
     responses = await asyncio.gather(*(phone.answer("95") for phone in phones))
     assert [r.status_code for r in responses] == [200] * 8
     snap = await phones[0].look()
-    assert snap["phase"] == "RESULTS" and set(points(snap).values()) == {3}
+    assert snap["phase"] == "RESULTS" and set(points(snap).values()) == {4}
     async with world.db.acquire() as conn:
         assert await conn.fetchval("SELECT count(*) FROM cupa_results") == 8
 
@@ -514,6 +527,90 @@ async def test_presence_does_not_void_a_confirmation(world):
     assert (await host.post("next", command)).status_code == 200
 
 
+# --- reset -----------------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("phase", ["COUNTDOWN", "OPEN", "RESULTS"])
+async def test_the_host_can_start_over_in_any_phase(world, phase):
+    phones = await world.seated(4) if phase == "COUNTDOWN" else await world.opened(4)
+    host, player = phones[:2]
+    await host.look()
+    if phase == "COUNTDOWN":
+        absent = [s["seat"] for s in host.snap["roster"] if s["state"] == "free"]
+        await host.post("start", host.command(absentSeats=absent))
+    else:
+        await player.answer("100")
+    if phase == "RESULTS":
+        world.clock.advance(30)
+    assert (await host.look())["phase"] == phase and "reset" in host.snap["allowedActions"]
+    assert "reset" not in (await player.look())["allowedActions"]
+    old = host.snap["gameId"]
+    command = {"expectedGameId": old, "idempotencyKey": str(uuid4())}
+    assert (await player.post("reset", command)).json()["code"] == "HOST_ONLY"
+
+    snap = (await host.post("reset", command)).json()
+    assert (snap["phase"], snap["questionIndex"], snap["answeredCount"]) == ("LOBBY", 0, 0)
+    assert snap["gameId"] != old and snap["me"]["isHost"]
+    assert "reset" not in snap["allowedActions"]
+    # Everyone still sits where they were, and nobody else does.
+    assert {s["seat"] for s in snap["roster"] if s["state"] != "free"} == {p.seat for p in phones}
+    late = {"gameId": old, "questionIndex": 1, "value": "99"}
+    assert (await player.post("answer", late)).json()["code"] == "STALE"
+    assert (await player.look())["me"]["seat"] == player.seat
+
+    # A repeated tap or a lost response does not reset the new game, not even once it runs.
+    absent = [s["seat"] for s in snap["roster"] if s["state"] == "free"]
+    assert (await host.post("start", host.command(absentSeats=absent))).status_code == 200
+    assert (await host.post("reset", command)).json()["phase"] == "COUNTDOWN"
+    other_key = {**command, "idempotencyKey": str(uuid4())}
+    assert (await host.post("reset", other_key)).json()["code"] == "STALE"
+    world.clock.advance(3)
+    assert (await player.look())["phase"] == "OPEN" and player.snap["ownSubmission"] is None
+
+
+async def test_reset_survives_a_question_closing_behind_the_dialog(world):
+    host, *_ = await world.opened()
+    command = {"expectedGameId": host.snap["gameId"], "idempotencyKey": str(uuid4())}
+    world.clock.advance(30)
+    responses = await asyncio.gather(
+        *(host.http.post(f"{BASE}/reset", json=command) for _ in range(4))
+    )
+    assert {(r.status_code, r.json()["phase"]) for r in responses} == {(200, "LOBBY")}
+    assert len({r.json()["gameId"] for r in responses}) == 1
+    async with world.db.acquire() as conn:
+        assert await conn.fetchval("SELECT count(*) FROM cupa_games") == 2
+
+
+async def test_reset_is_pointless_in_the_lobby(world):
+    host, *_ = await world.seated()
+    command = {"expectedGameId": host.snap["gameId"], "idempotencyKey": str(uuid4())}
+    assert (await host.post("reset", command)).json()["code"] == "STALE"
+
+
+async def test_after_a_reset_the_host_can_switch_to_another_set(world):
+    host, *_ = await world.opened()
+    questions = [{**q, "promptRo": q["promptRo"] + " Bis."} for q in QUESTIONS[:2]]
+    await import_pack(world.db, load_pack(json.dumps(questions).encode(), "Setul 2"))
+    assert (await host.look())["total"] == 26 and host.snap["demo"]
+    world.clock.advance(30)
+    await host.look()
+    command = {"expectedGameId": host.snap["gameId"], "idempotencyKey": str(uuid4())}
+    sets = (await host.post("reset", command)).json()["sets"]
+    # Real sets first; the one whose answers were already shown says so.
+    assert [(s["name"], s["questions"], s["demo"], s["played"]) for s in sets] == [
+        ("Setul 2", 2, False, False),
+        ("Repetitie", 26, True, True),
+    ]
+    assert (await host.post("start", host.command(setId=sets[0]["id"]))).status_code == 200
+    assert host.snap["total"] == 2 and host.snap["demo"] is False
+    for index in (1, 2):
+        world.clock.advance(33)
+        assert (await host.look())["questionIndex"] == index
+        if index == 1:
+            assert (await host.post("next", host.command())).status_code == 200
+    assert host.snap["phase"] == "FINISHED"
+
+
 # --- a whole game ----------------------------------------------------------------------------
 
 
@@ -530,8 +627,12 @@ async def test_full_game_standings_and_new_game(world):
                 await phone.answer("0")
         world.clock.advance(30)
         snap = await host.look()
-        assert (snap["result"]["roundStandings"] is not None) is (index % 5 == 0)
-        if index < 20:
+        assert (snap["result"]["roundStandings"] is not None) is (index in ROUND_ENDS)
+        assert snap["result"]["maxPoints"] == 7 * index
+        if index in ROUND_ENDS:
+            size = QUESTIONS[index - 1]["position"]
+            assert snap["result"]["roundStandings"][0]["points"] == 7 * size
+        if index < 26:
             assert snap["phase"] == "RESULTS" and "next" in snap["allowedActions"]
             assert (await host.post("next", host.command())).status_code == 200
             world.clock.advance(3)
@@ -540,8 +641,8 @@ async def test_full_game_standings_and_new_game(world):
     assert (await host.post("next", host.command(expectedPhase="RESULTS"))).status_code == 409
     table = snap["result"]["standings"]
     assert [(r["place"], r["points"], r["exact"]) for r in table[:3]] == [
-        (1, 100, 20),
-        (1, 100, 20),
+        (1, 182, 26),
+        (1, 182, 26),
         (3, 0, 0),
     ]
     assert (await close.look())["result"]["standings"] == table  # stable after a refresh
@@ -555,10 +656,31 @@ async def test_full_game_standings_and_new_game(world):
     assert (await close.look())["me"] is None
     async with world.db.acquire() as conn:
         kept = await conn.fetchval("SELECT count(*) FROM cupa_results WHERE game_id = $1", finished)
-        assert kept == 160
+        assert kept == 26 * 8
 
 
 # --- packs and events ------------------------------------------------------------------------
+
+
+async def test_sets_are_replaced_by_name_and_can_be_withdrawn(world):
+    host, *_ = await world.seated()
+
+    async def offered() -> list[tuple[str, int]]:
+        return [(s["name"], s["questions"]) for s in (await host.look())["sets"]]
+
+    await import_pack(world.db, load_pack(SHORT.read_bytes()))
+    assert await offered() == [("Repetitie", 26), ("Repetitie scurta", 4)]
+    stale = host.command(setId=host.snap["sets"][1]["id"])
+    longer = [{**q, "factRo": "Alt fapt demo."} for q in QUESTIONS[:10]]
+    await import_pack(world.db, load_pack(json.dumps(longer).encode(), "REPETITIE scurta"))
+    assert await offered() == [("REPETITIE scurta", 10), ("Repetitie", 26)]  # real first
+    assert (await host.post("start", stale)).json()["code"] == "NO_SET"
+    # The replaced version is still stored: importing it again brings it back under its name.
+    assert await import_pack(world.db, load_pack(SHORT.read_bytes())) is False
+    assert await offered() == [("Repetitie", 26), ("Repetitie scurta", 4)]
+    assert await _retire(world.db, "repetitie SCURTA") == 0
+    assert await _retire(world.db, "repetitie scurta") == 1
+    assert await offered() == [("Repetitie", 26)]
 
 
 async def test_pack_versions_are_immutable(world):
@@ -567,8 +689,8 @@ async def test_pack_versions_are_immutable(world):
     raw["questions"][0]["correctDecimal"] = "101"
     with pytest.raises(PackError):
         await import_pack(world.db, load_pack(json.dumps(raw).encode()))
-    raw["version"] = "demo-v2"
-    phones = await world.opened()  # pinned to demo-v1
+    raw["version"] = "demo-changed"
+    phones = await world.opened()  # pinned to the first one
     assert await import_pack(world.db, load_pack(json.dumps(raw).encode())) is True
     for phone in phones:
         await phone.answer("100")

@@ -1,10 +1,11 @@
 // Cupa Faraonului in real browsers, one isolated context per phone, against a running server that
 // has the demo pack active (see the quiz README on the server side). Never run it against production.
+// live also needs demo_short.json loaded, as the second set to choose from.
 // CUPA_DEMO_PACK is the path of that pack: this directory knows nothing about the server's layout.
 //
 //   node e2e/cupa.mjs full|live <base url> [screenshot dir]
 //
-// full: 8 phones play all 20 questions. live: 3 phones, real 3 s / 30 s timing and interruptions.
+// full: 8 phones play the whole set. live: 3 phones, real 3 s / 30 s timing and interruptions.
 import assert from 'node:assert/strict';
 import { mkdirSync, readFileSync } from 'node:fs';
 import process from 'node:process';
@@ -17,7 +18,9 @@ const HOST_CODE = process.env.CUPA_HOST_CODE;
 const URL_PATH = '/cupa-faraonului';
 const SIZES = [[320, 568], [360, 740], [375, 667], [390, 844], [393, 852], [412, 915], [430, 932], [1280, 800]];
 const pack = JSON.parse(readFileSync(process.env.CUPA_DEMO_PACK, 'utf8'));
-const answers = pack.questions.map((q) => q.correctDecimal);
+const { questions } = pack;
+const answers = questions.map((q) => q.correctDecimal);
+const TOTAL = questions.length;
 
 if (shots) mkdirSync(shots, { recursive: true });
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });
@@ -82,7 +85,7 @@ async function answer(p, value) {
 }
 
 const results = (p, index) =>
-  p.page.getByText(`Raspuns corect / ${String(index).padStart(2, '0')} din 20`).waitFor();
+  p.page.getByText(`Raspuns corect / ${String(index).padStart(2, '0')} din ${TOTAL}`).waitFor();
 
 async function advance(host, index) {
   await button(host, `Pregateste intrebarea ${index}`).click();
@@ -131,16 +134,16 @@ async function full() {
   await shot(ana, '03-lobby-player');
   assert.equal(await button(ana, 'Start proba').count(), 0);
   await button(host, 'Start proba').click();
-  await host.page.getByText('Pornesti intrebarea 1 din 20 pentru 8 jucatori?').waitFor();
+  await host.page.getByText(`Pornesti „${pack.name}” pentru 8 jucatori?`).waitFor();
   await shot(host, '04-confirm');
   await button(host, 'Porneste 3–2–1').click();
   log('8 phones seated, started');
 
-  for (let index = 1; index <= 20; index += 1) {
+  for (let index = 1; index <= TOTAL; index += 1) {
     const awake = index === 3 ? phones.filter((p) => p !== dan) : phones;
     await all(awake, async (p) => {
-      await p.page.getByText(`INTREBAREA ${String(index).padStart(2, '0')} / 20`).waitFor();
-      assert.equal(await p.page.getByText(/Intrebare demo|Sursa demo/).count(), 0);
+      await p.page.getByText(`INTREBAREA ${String(index).padStart(2, '0')} / ${TOTAL}`).waitFor();
+      assert.equal(await p.page.getByText(/Intrebare demo|Sursa demo|Indiciu/).count(), 0);
     });
     if (index === 1) {
       await shot(ana, '05-countdown');
@@ -148,6 +151,7 @@ async function full() {
     }
     await all(awake, (p) => prompt(p, index).waitFor());
     if (index === 1) {
+      await ana.page.getByText(questions[0].hintRo).waitFor();
       await shot(ana, '06-question');
       await ana.page.getByLabel(/^Estimarea ta/).fill('1.000');
       await ana.page.getByText('Ai scris 1, nu 1000.').waitFor();
@@ -202,12 +206,15 @@ async function full() {
       await host.page.keyboard.press('Escape');
       await results(ana, 4);
     }
-    if (index === 5) {
-      await ana.page.getByText('Runda 1: Welcome to Egypt').waitFor();
+    const { round, roundTitleRo } = questions[index - 1];
+    if (index === TOTAL || questions[index].round !== round) {
+      await ana.page.getByText(`Runda ${round}: ${roundTitleRo}`).waitFor();
+    }
+    if (index === 10) {
       await shot(ana, '11-round');
       await shot(phones[7], '11-round-desktop');
     }
-    if (index < 20) await advance(host, index + 1);
+    if (index < TOTAL) await advance(host, index + 1);
   }
 
   await all(phones, (p) => p.page.getByRole('region', { name: 'Podium' }).waitFor());
@@ -219,7 +226,7 @@ async function full() {
   await table.waitFor();
   const rows = (await table.locator('tbody tr').allInnerTexts()).map((r) => r.split(/\s+/));
   assert.deepEqual(rows.map((r) => r[0]), ['1', '1', '3', '3', '3', '3', '3', '3']);
-  assert.deepEqual(rows[0].slice(2), ['100', '20']);
+  assert.deepEqual(rows[0].slice(2), [String(7 * TOTAL), String(TOTAL)]);
 
   // Opening the link anew offers to resume; a new game needs its own confirmation.
   await bob.page.evaluate(() => sessionStorage.clear());
@@ -259,6 +266,11 @@ async function live() {
   await all([host, ana, bob], enter);
   await all([host, ana, bob], sit);
   await host.page.getByText('3 din 8 conectati').waitFor();
+  // Two sets are loaded: nothing is preselected, and only the host sees them.
+  assert.equal(await button(host, 'Alege setul mai intai').isDisabled(), true);
+  assert.equal(await ana.page.getByText('Ce set jucam?').count(), 0);
+  await host.page.getByRole('radio', { name: /^Repetitie\s*26/ }).check();
+  await shot(host, '00-choose-set');
   await button(host, 'Start proba').click();
   await host.page.getByText('Lipsesc: Cati, Dan, Ema, Flo, Hugo.').waitFor();
   await shot(host, '01-smaller-lot');
@@ -287,12 +299,12 @@ async function live() {
     return route.abort();
   });
   await answer(bob, '100');
-  await bob.page.getByText('Trimis').waitFor();
+  await bob.page.getByText('Trimis', { exact: true }).waitFor();
   assert.equal(dropped, 1);
 
   // Ana's phone dies after answering; another one takes the seat over once the host frees it.
   await answer(ana, '105');
-  await ana.page.getByText('Trimis').waitFor();
+  await ana.page.getByText('Trimis', { exact: true }).waitFor();
   await ana.context.close();
   const spare = await phone('Ana');
   await enter(spare);
@@ -342,6 +354,35 @@ async function live() {
   await bob.page.getByLabel('Codul grupului').fill(GROUP_CODE);
   await button(bob, 'Intra').click();
   await bob.page.getByRole('heading', { name: 'Cine joaca?' }).waitFor();
+
+  // The host starts over in the middle of a question: everyone lands in the lobby, still seated.
+  await advance(host, 3);
+  await all([host, spare], (p) => prompt(p, 3).waitFor());
+  assert.equal(await button(spare, 'Gazda').count(), 0);
+  await button(host, 'Gazda').click();
+  await shot(host, '04-host-panel');
+  await button(host, 'Reseteaza partida').click();
+  await host.page.getByRole('heading', { name: 'Resetezi partida?' }).waitFor();
+  await shot(host, '05-reset-dialog');
+  await button(host, 'Renunta').click();
+  await prompt(host, 3).waitFor();
+  await button(host, 'Gazda').click();
+  await button(host, 'Reseteaza partida').click();
+  await button(host, 'Da, o luam de la capat').click();
+  await all([host, spare], (p) =>
+    p.page.getByRole('heading', { name: `Esti ${p.name}` }).waitFor(),
+  );
+  assert.equal(await host.page.getByRole('dialog').count(), 0);
+  // This time the other set.
+  await host.page.getByRole('radio', { name: /^Repetitie\s*26.*deja jucat/ }).waitFor();
+  await host.page.getByRole('radio', { name: /^Repetitie scurta/ }).check();
+  await shot(host, '06-other-set');
+  await button(host, 'Start proba').click();
+  await button(host, /^Porneste/).click();
+  await spare.page.getByText('INTREBAREA 01 / 4').waitFor();
+  await all([host, spare], (p) => prompt(p, 1).waitFor());
+  assert.equal(await spare.page.getByLabel(/^Estimarea ta/).inputValue(), '');
+  log('reset in the middle of question 3, then the other set started');
 }
 
 try {

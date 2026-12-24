@@ -3,7 +3,7 @@ import { cupaApi } from '../api';
 import { useRemaining } from '../clock';
 import { formatNumber, isEstimate, looksLikeThousands, normalizeEstimate, twoDigits } from '../format';
 import { Notice } from '../parts';
-import type { Snapshot } from '../types';
+import type { Question, Snapshot } from '../types';
 import { useCommand, type useGame } from '../useGame';
 
 /** Keep a draft across a refresh, for this question only. */
@@ -55,7 +55,7 @@ export function QuestionScreen({
   live,
 }: {
   game: Snapshot;
-  question: { prompt: string; unit: string };
+  question: Question;
   opensAt: number;
   closesAt: number;
   live: ReturnType<typeof useGame>;
@@ -93,6 +93,7 @@ export function QuestionScreen({
         <div style={{ transform: `scaleX(${share})` }} />
       </div>
       <h1 data-long={question.prompt.length > 110}>{question.prompt}</h1>
+      {question.hint && <p className="cupa-clue">{question.hint}</p>}
       {sent !== null ? (
         <div className="cupa-sent" role="status">
           <strong>Trimis</strong>

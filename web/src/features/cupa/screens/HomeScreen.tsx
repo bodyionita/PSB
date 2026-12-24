@@ -55,7 +55,7 @@ export function HomeScreen({
             The Price Is Right
             {status.name && <small>Reia ca {status.name}</small>}
           </button>
-          <p>20 intrebari · 30 secunde fiecare</p>
+          <p>30 de secunde pentru fiecare intrebare</p>
         </>
       )}
       {status?.enabled && asking && (

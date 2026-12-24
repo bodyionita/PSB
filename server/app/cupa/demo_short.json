@@ -1,0 +1,59 @@
+{
+  "version": "demo-short-v1",
+  "name": "Repetitie scurta",
+  "demo": true,
+  "questions": [
+    {
+      "id": "scurt-1",
+      "round": 1,
+      "roundTitleRo": "Runda scurta 1",
+      "position": 1,
+      "promptRo": "Intrebare demo 1. Raspunsul corect este 100. Ce estimezi?",
+      "unit": "km",
+      "correctDecimal": "100",
+      "sourceTitle": "Sursa demo",
+      "sourceUrl": "https://example.com/demo-01",
+      "referenceDate": "2026-01-01",
+      "factRo": "Acesta este un fapt demo pentru intrebarea 1."
+    },
+    {
+      "id": "scurt-2",
+      "round": 1,
+      "roundTitleRo": "Runda scurta 1",
+      "position": 2,
+      "promptRo": "Intrebare demo 2. Raspunsul corect este 2,5. Ce estimezi?",
+      "unit": "litri",
+      "correctDecimal": "2.5",
+      "sourceTitle": "Sursa demo",
+      "sourceUrl": "https://example.com/demo-02",
+      "referenceDate": "2026-01-01",
+      "factRo": "Acesta este un fapt demo pentru intrebarea 2."
+    },
+    {
+      "id": "scurt-3",
+      "round": 2,
+      "roundTitleRo": "Runda scurta 2",
+      "position": 1,
+      "promptRo": "Intrebare demo 3. Raspunsul corect este 8. Ce estimezi?",
+      "unit": "buc",
+      "correctDecimal": "8",
+      "sourceTitle": "Sursa demo",
+      "sourceUrl": "https://example.com/demo-03",
+      "referenceDate": "2026-01-01",
+      "factRo": "Acesta este un fapt demo pentru intrebarea 3."
+    },
+    {
+      "id": "scurt-4",
+      "round": 2,
+      "roundTitleRo": "Runda scurta 2",
+      "position": 2,
+      "promptRo": "Intrebare demo 4. Raspunsul corect este 40. Ce estimezi?",
+      "unit": "minute",
+      "correctDecimal": "40",
+      "sourceTitle": "Sursa demo",
+      "sourceUrl": "https://example.com/demo-04",
+      "referenceDate": "2026-01-01",
+      "factRo": "Acesta este un fapt demo pentru intrebarea 4."
+    }
+  ]
+}

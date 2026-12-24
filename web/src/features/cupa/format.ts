@@ -26,5 +26,9 @@ export function normalizeEstimate(text: string): string {
 
 export const twoDigits = (value: number) => String(value).padStart(2, '0');
 
+/** `19 intrebari`, `26 de intrebari`. */
+export const questionsText = (count: number) =>
+  `${count} ${count % 100 === 0 || count % 100 >= 20 ? 'de ' : ''}${count === 1 ? 'intrebare' : 'intrebari'}`;
+
 /** `1 punct`, `3 puncte`. */
 export const pointsText = (points: number) => `${points} ${points === 1 ? 'punct' : 'puncte'}`;

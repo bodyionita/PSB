@@ -15,8 +15,8 @@ from fractions import Fraction
 _NUMBER_RE = re.compile(r"[0-9]{1,12}(?:[.,][0-9]{1,6})?")
 
 # (max error in percent, points), strictest first. Bounds are inclusive.
-_BANDS: tuple[tuple[int, int], ...] = ((5, 3), (20, 2), (30, 1))
-EXACT_POINTS = 5
+_BANDS: tuple[tuple[int, int], ...] = ((5, 4), (20, 3), (30, 2), (50, 1))
+EXACT_POINTS = 7
 _LABEL_BOUNDS = (0, *(bound for bound, _ in _BANDS))
 _LABEL_MAX_DECIMALS = 6
 

@@ -1,16 +1,23 @@
 import { useState } from 'react';
 import { cupaApi } from '../api';
+import { questionsText } from '../format';
 import { ConfirmDialog, Medallion, MEDALLION, Notice } from '../parts';
-import type { HostCommand, Snapshot } from '../types';
+import type { HostCommand, QuestionSet, Snapshot } from '../types';
 import { hostCommand, useCommand, type useGame } from '../useGame';
 
 export function LobbyScreen({ game, live }: { game: Snapshot; live: ReturnType<typeof useGame> }) {
-  const [command, setCommand] = useState<HostCommand | null>(null);
+  // What the dialog confirms, frozen: a set replaced meanwhile must be refused, not swapped.
+  const [start, setStart] = useState<{ command: HostCommand; set: QuestionSet } | null>(null);
   const leaving = useCommand(live.apply, live.refetch);
   const starting = useCommand(live.apply, live.refetch);
   const present = game.roster.filter((seat) => seat.state !== 'free');
   const absent = game.roster.filter((seat) => seat.state === 'free');
   const connected = present.filter((seat) => seat.connected).length;
+  // One set needs no choice. With more, none is preselected: starting the wrong one spoils it.
+  const sets = game.sets ?? []; // a deploy serves this page before the new server is up
+  const [chosen, setChosen] = useState<string | null>(null);
+  const [only] = sets.length === 1 ? sets : [];
+  const set = only ?? sets.find((one) => one.id === chosen);
   const absentNames = absent.map((seat) => seat.name).join(', ');
 
   return (
@@ -37,18 +44,22 @@ export function LobbyScreen({ game, live }: { game: Snapshot; live: ReturnType<t
         <dl>
           <div>
             <dt>Exact</dt>
-            <dd>5</dd>
+            <dd>7</dd>
           </div>
           <div>
             <dt>pana la 5%</dt>
-            <dd>3</dd>
+            <dd>4</dd>
           </div>
           <div>
             <dt>pana la 20%</dt>
-            <dd>2</dd>
+            <dd>3</dd>
           </div>
           <div>
             <dt>pana la 30%</dt>
+            <dd>2</dd>
+          </div>
+          <div>
+            <dt>pana la 50%</dt>
             <dd>1</dd>
           </div>
         </dl>
@@ -56,17 +67,41 @@ export function LobbyScreen({ game, live }: { game: Snapshot; live: ReturnType<t
       </section>
       {game.me?.isHost ? (
         <>
-          {!game.packReady && <Notice>Setul de intrebari nu este incarcat pe server.</Notice>}
+          {sets.length === 0 && <Notice>Niciun set de intrebari nu este incarcat.</Notice>}
+          {sets.length > 0 && (
+            <fieldset className="cupa-sets">
+              <legend>Ce set jucam?</legend>
+              {sets.map((one) => (
+                <label key={one.id}>
+                  <input
+                    type="radio"
+                    name="cupa-set"
+                    checked={one === set}
+                    onChange={() => setChosen(one.id)}
+                  />
+                  <span>
+                    {one.name}
+                    <small>
+                      {questionsText(one.questions)}
+                      {one.demo && ' · demo'}
+                      {one.played && ' · deja jucat'}
+                    </small>
+                  </span>
+                </label>
+              ))}
+            </fieldset>
+          )}
           <button
             type="button"
             className="cupa-button cupa-button--dark"
-            disabled={!game.packReady}
+            disabled={!set}
             onClick={() => {
+              if (!set) return;
               starting.clearError();
-              setCommand(hostCommand(game));
+              setStart({ command: hostCommand(game), set });
             }}
           >
-            Start proba
+            {set || sets.length === 0 ? 'Start proba' : 'Alege setul mai intai'}
           </button>
         </>
       ) : (
@@ -81,22 +116,27 @@ export function LobbyScreen({ game, live }: { game: Snapshot; live: ReturnType<t
       >
         Nu sunt {game.me?.name}, aleg alt nume
       </button>
-      {command && (
+      {start && (
         <ConfirmDialog
-          title={`Pornesti intrebarea 1 din ${game.total} pentru ${present.length} ${present.length === 1 ? 'jucator' : 'jucatori'}?`}
+          title={`Pornesti „${start.set.name}” pentru ${present.length} ${present.length === 1 ? 'jucator' : 'jucatori'}?`}
           confirmLabel={absent.length ? `Porneste fara ${absentNames}` : 'Porneste 3–2–1'}
           pending={starting.pending}
           error={starting.error}
-          onCancel={() => setCommand(null)}
+          onCancel={() => setStart(null)}
           onConfirm={() =>
             void starting.run(() =>
               cupaApi.start(
-                command,
+                start.command,
+                start.set.id,
                 absent.map((seat) => seat.seat),
               ),
             )
           }
         >
+          <p>
+            {questionsText(start.set.questions)}
+            {start.set.played && <strong>. Atentie: setul acesta a mai fost jucat</strong>}.
+          </p>
           {absent.length > 0 && (
             <p>
               Lipsesc: <strong>{absentNames}</strong>. Nu mai pot intra in aceasta partida.

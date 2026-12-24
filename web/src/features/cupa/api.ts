@@ -80,10 +80,12 @@ export const cupaApi = {
     command<Snapshot>('join', { gameId, seat, hostCode }),
   leave: (gameId: string) => command<Snapshot>('leave', { gameId }),
   release: (gameId: string, seat: number) => command<Snapshot>('release', { gameId, seat }),
-  start: (host: HostCommand, absentSeats: number[]) =>
-    command<Snapshot>('start', { ...host, absentSeats }),
+  start: (host: HostCommand, setId: string, absentSeats: number[]) =>
+    command<Snapshot>('start', { ...host, setId, absentSeats }),
   next: (host: HostCommand) => command<Snapshot>('next', host),
   newGame: (host: HostCommand) => command<Snapshot>('new-game', host),
+  reset: (expectedGameId: string, idempotencyKey: string) =>
+    command<Snapshot>('reset', { expectedGameId, idempotencyKey }),
   // Long enough to cover the whole answer window; the server refuses it once that is over.
   answer: (gameId: string, questionIndex: number, value: string) =>
     command<Snapshot>('answer', { gameId, questionIndex, value }, 12),
