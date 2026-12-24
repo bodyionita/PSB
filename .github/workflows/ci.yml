@@ -101,6 +101,12 @@ jobs:
           R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
           R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          # Cupa Faraonului (ADR-066). All optional: unset leaves the quiz off.
+          CUPA_ENABLED: ${{ secrets.CUPA_ENABLED }}
+          CUPA_ROSTER: ${{ secrets.CUPA_ROSTER }}
+          CUPA_HOST_NAME: ${{ secrets.CUPA_HOST_NAME }}
+          CUPA_GROUP_CODE: ${{ secrets.CUPA_GROUP_CODE }}
+          CUPA_HOST_CODE: ${{ secrets.CUPA_HOST_CODE }}
           ORIGIN_CERT_PEM: ${{ secrets.ORIGIN_CERT_PEM }}
           ORIGIN_KEY_PEM: ${{ secrets.ORIGIN_KEY_PEM }}
         run: |
@@ -123,6 +129,11 @@ jobs:
             printf 'R2_ACCOUNT_ID=%s\n'        "$R2_ACCOUNT_ID"
             printf 'R2_ACCESS_KEY_ID=%s\n'     "$R2_ACCESS_KEY_ID"
             printf 'R2_SECRET_ACCESS_KEY=%s\n' "$R2_SECRET_ACCESS_KEY"
+            printf 'CUPA_ENABLED=%s\n'         "${CUPA_ENABLED:-false}"
+            printf 'CUPA_ROSTER=%s\n'          "$CUPA_ROSTER"
+            printf 'CUPA_HOST_NAME=%s\n'       "$CUPA_HOST_NAME"
+            printf 'CUPA_GROUP_CODE=%s\n'      "$CUPA_GROUP_CODE"
+            printf 'CUPA_HOST_CODE=%s\n'       "$CUPA_HOST_CODE"
           } >> deploy/.env
           # Origin CA cert/key as files (multi-line PEM), NOT .env keys (ADR-017).
           # printf %s writes the PEM literally; trailing newline is harmless to Caddy.

@@ -1,0 +1,267 @@
+[
+  {
+    "correct": "100",
+    "estimate": "100",
+    "expectedPoints": 5
+  },
+  {
+    "correct": "100",
+    "estimate": "101",
+    "expectedPoints": 3
+  },
+  {
+    "correct": "100",
+    "estimate": "99",
+    "expectedPoints": 3
+  },
+  {
+    "correct": "100",
+    "estimate": "105",
+    "expectedPoints": 3
+  },
+  {
+    "correct": "100",
+    "estimate": "95",
+    "expectedPoints": 3
+  },
+  {
+    "correct": "100",
+    "estimate": "105.001",
+    "expectedPoints": 2
+  },
+  {
+    "correct": "100",
+    "estimate": "94.999",
+    "expectedPoints": 2
+  },
+  {
+    "correct": "100",
+    "estimate": "120",
+    "expectedPoints": 2
+  },
+  {
+    "correct": "100",
+    "estimate": "80",
+    "expectedPoints": 2
+  },
+  {
+    "correct": "100",
+    "estimate": "120.001",
+    "expectedPoints": 1
+  },
+  {
+    "correct": "100",
+    "estimate": "79.999",
+    "expectedPoints": 1
+  },
+  {
+    "correct": "100",
+    "estimate": "130",
+    "expectedPoints": 1
+  },
+  {
+    "correct": "100",
+    "estimate": "70",
+    "expectedPoints": 1
+  },
+  {
+    "correct": "100",
+    "estimate": "130.001",
+    "expectedPoints": 0
+  },
+  {
+    "correct": "100",
+    "estimate": "69.999",
+    "expectedPoints": 0
+  },
+  {
+    "correct": "100",
+    "estimate": "200",
+    "expectedPoints": 0
+  },
+  {
+    "correct": "100",
+    "estimate": "0",
+    "expectedPoints": 0
+  },
+  {
+    "correct": "2.50",
+    "estimate": "2.5",
+    "expectedPoints": 5
+  },
+  {
+    "correct": "2.50",
+    "estimate": "2.525",
+    "expectedPoints": 3
+  },
+  {
+    "correct": "2.50",
+    "estimate": "2.475",
+    "expectedPoints": 3
+  },
+  {
+    "correct": "2.50",
+    "estimate": "2.625",
+    "expectedPoints": 3
+  },
+  {
+    "correct": "2.50",
+    "estimate": "2.375",
+    "expectedPoints": 3
+  },
+  {
+    "correct": "2.50",
+    "estimate": "2.625025",
+    "expectedPoints": 2
+  },
+  {
+    "correct": "2.50",
+    "estimate": "2.374975",
+    "expectedPoints": 2
+  },
+  {
+    "correct": "2.50",
+    "estimate": "3",
+    "expectedPoints": 2
+  },
+  {
+    "correct": "2.50",
+    "estimate": "2",
+    "expectedPoints": 2
+  },
+  {
+    "correct": "2.50",
+    "estimate": "3.000025",
+    "expectedPoints": 1
+  },
+  {
+    "correct": "2.50",
+    "estimate": "1.999975",
+    "expectedPoints": 1
+  },
+  {
+    "correct": "2.50",
+    "estimate": "3.25",
+    "expectedPoints": 1
+  },
+  {
+    "correct": "2.50",
+    "estimate": "1.75",
+    "expectedPoints": 1
+  },
+  {
+    "correct": "2.50",
+    "estimate": "3.250025",
+    "expectedPoints": 0
+  },
+  {
+    "correct": "2.50",
+    "estimate": "1.749975",
+    "expectedPoints": 0
+  },
+  {
+    "correct": "2.50",
+    "estimate": "5",
+    "expectedPoints": 0
+  },
+  {
+    "correct": "2.50",
+    "estimate": "0",
+    "expectedPoints": 0
+  },
+  {
+    "correct": "0.1",
+    "estimate": "0.1",
+    "expectedPoints": 5
+  },
+  {
+    "correct": "0.1",
+    "estimate": "0.101",
+    "expectedPoints": 3
+  },
+  {
+    "correct": "0.1",
+    "estimate": "0.099",
+    "expectedPoints": 3
+  },
+  {
+    "correct": "0.1",
+    "estimate": "0.105",
+    "expectedPoints": 3
+  },
+  {
+    "correct": "0.1",
+    "estimate": "0.095",
+    "expectedPoints": 3
+  },
+  {
+    "correct": "0.1",
+    "estimate": "0.105001",
+    "expectedPoints": 2
+  },
+  {
+    "correct": "0.1",
+    "estimate": "0.094999",
+    "expectedPoints": 2
+  },
+  {
+    "correct": "0.1",
+    "estimate": "0.12",
+    "expectedPoints": 2
+  },
+  {
+    "correct": "0.1",
+    "estimate": "0.08",
+    "expectedPoints": 2
+  },
+  {
+    "correct": "0.1",
+    "estimate": "0.120001",
+    "expectedPoints": 1
+  },
+  {
+    "correct": "0.1",
+    "estimate": "0.079999",
+    "expectedPoints": 1
+  },
+  {
+    "correct": "0.1",
+    "estimate": "0.13",
+    "expectedPoints": 1
+  },
+  {
+    "correct": "0.1",
+    "estimate": "0.07",
+    "expectedPoints": 1
+  },
+  {
+    "correct": "0.1",
+    "estimate": "0.130001",
+    "expectedPoints": 0
+  },
+  {
+    "correct": "0.1",
+    "estimate": "0.069999",
+    "expectedPoints": 0
+  },
+  {
+    "correct": "0.1",
+    "estimate": "0.2",
+    "expectedPoints": 0
+  },
+  {
+    "correct": "0.1",
+    "estimate": "0",
+    "expectedPoints": 0
+  },
+  {
+    "correct": "2.5",
+    "estimate": "2,50",
+    "expectedPoints": 5
+  },
+  {
+    "correct": "100",
+    "estimate": null,
+    "expectedPoints": 0
+  }
+]

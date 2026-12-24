@@ -601,6 +601,22 @@ class Settings(BaseSettings):
     # --- Web / CORS (dev only; in prod Caddy same-origins the app) ---
     cors_origins: CsvList = Field(default=["http://localhost:5173"])
 
+    # --- Cupa Faraonului (ADR-066) — isolated live quiz, off by default. ---
+    # The names are configuration, not code: this repo is public. Turning the feature on with an
+    # incomplete config leaves only the quiz unavailable; it never stops the service from booting.
+    cupa_enabled: bool = False
+    cupa_roster: CsvList = Field(default=[])  # player names, in seat order
+    cupa_host_name: str = ""  # the one roster name that also needs the host code
+    cupa_group_code: str = ""  # shared with the players
+    cupa_host_code: str = ""  # known to the host only
+    cupa_session_ttl_days: int = 14
+    cupa_session_cookie_name: str = "cupa_session"
+    cupa_countdown_seconds: float = Field(default=3.0, gt=0)
+    cupa_answer_seconds: float = Field(default=30.0, gt=0)
+    # Failed code attempts allowed per client address and minute. Successes do not count: the
+    # whole table shares one hotel Wi-Fi address.
+    cupa_code_failures_per_min: int = 15
+
     def pipeline_defs(self) -> tuple[PipelineDef, ...]:
         """The `nightly` + `weekly` pipeline definitions (ADR-047 §1/§3): name, cron, steps,
         per-step `on_fail`. The nightly roster is the migrated ADR-010 order plus the M6 sleep-cycle
@@ -673,6 +689,7 @@ class Settings(BaseSettings):
         "vision_chain",
         "stt_chain",
         "cors_origins",
+        "cupa_roster",
         mode="before",
     )
     @classmethod
@@ -690,6 +707,14 @@ class Settings(BaseSettings):
         if unknown:
             raise ValueError(f"ENTITY_LIKE_TYPES not present in NODE_TYPES: {sorted(unknown)}")
         return self
+
+    @field_validator("cupa_enabled", mode="before")
+    @classmethod
+    def _cupa_enabled_only_when_clear(cls, value: object) -> object:
+        # A hand-typed deployment secret: a typo must leave the quiz off, not stop the service.
+        if isinstance(value, str):
+            return value.strip().lower() in {"true", "1", "yes", "on"}
+        return value
 
     @model_validator(mode="after")
     def _check_production_secrets(self) -> Settings:

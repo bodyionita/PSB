@@ -116,12 +116,12 @@ def test_production_rejects_insecure_default_secrets():
     Settings(environment="development")
 
 
-def test_compute_head_is_migration_023():
+def test_compute_head_is_migration_024():
     # M9.6 adds 019/020 (composite capture; captures.run_id — ADR-061); M9.8 T1 adds 021
     # (entity_merges — durable, replayable merges, ADR-064 §1); M9.8 T5.5 adds 022 (orphan_keeps —
     # the durable orphan keep-list, ADR-064 §5); 023 locks `public` deny-all against the Supabase
-    # Data API (ADR-065); head advances to 023.
-    assert compute_head() == "023"
+    # Data API (ADR-065); 024 adds the isolated `cupa_*` tables (ADR-066); head advances to 024.
+    assert compute_head() == "024"
 
 
 def test_media_config_defaults():

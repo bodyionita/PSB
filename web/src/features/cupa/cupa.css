@@ -1,0 +1,817 @@
+/* Cupa Faraonului: self-contained styles. This page never loads the Braindan theme. */
+@font-face {
+  font-family: 'Fraunces';
+  font-weight: 700;
+  font-display: swap;
+  src: url('./assets/fraunces-700.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Montserrat';
+  font-weight: 400;
+  font-display: swap;
+  src: url('./assets/montserrat-400.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Montserrat';
+  font-weight: 700;
+  font-display: swap;
+  src: url('./assets/montserrat-700.woff2') format('woff2');
+}
+
+:root {
+  --ink: #102e31;
+  --paper: #fffaec;
+  --petrol: #073437;
+  --teal: #00756d;
+  --gold: #edb852;
+  --ochre: #935119;
+  --sand: #f0e6cb;
+  --mist: #dfe9e1;
+  --mine: #f8e2a8;
+  --alarm: #a3271b;
+  --display: 'Fraunces', Georgia, serif;
+  --body: 'Montserrat', system-ui, sans-serif;
+  color-scheme: light;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  background: var(--petrol);
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  color: var(--ink);
+  font: 400 16px/1.5 var(--body);
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+p,
+ul,
+ol,
+dl,
+dd {
+  margin: 0;
+  padding: 0;
+}
+
+ul,
+ol {
+  list-style: none;
+}
+
+h1,
+h2,
+caption {
+  font-family: var(--display);
+  font-weight: 700;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+
+h1 {
+  font-size: 30px;
+}
+
+h2,
+caption {
+  font-size: 22px;
+}
+
+small {
+  display: block;
+  font-size: 13px;
+  font-weight: 400;
+}
+
+a {
+  color: var(--teal);
+}
+
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  min-height: 44px;
+  border: 0;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+button:disabled {
+  cursor: default;
+}
+
+:focus-visible {
+  outline: 3px solid var(--ochre);
+  outline-offset: 2px;
+}
+
+h2:focus {
+  outline: none;
+}
+
+/* --- Page frame --- */
+.cupa-page {
+  display: flex;
+  flex-direction: column;
+  max-width: 560px;
+  min-height: 100vh;
+  min-height: 100dvh;
+  margin: 0 auto;
+  padding: 0 env(safe-area-inset-right) 0 env(safe-area-inset-left);
+  background: var(--paper);
+}
+
+.cupa-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: calc(56px + env(safe-area-inset-top));
+  padding: env(safe-area-inset-top) 20px 0;
+  background: var(--petrol);
+  color: var(--paper);
+  font-weight: 700;
+}
+
+.cupa-header strong {
+  margin-right: auto;
+  color: var(--gold);
+  font-size: 14px;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+.cupa-strip {
+  padding: 8px 20px;
+  background: var(--ochre);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 700;
+  text-align: center;
+}
+
+.cupa-strip--demo {
+  background: var(--mine);
+  color: var(--ink);
+}
+
+.cupa-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 16px;
+  padding: 0 20px calc(24px + env(safe-area-inset-bottom) + var(--cupa-keyboard, 0px));
+}
+
+.cupa-wait {
+  margin: auto;
+}
+
+.cupa-center {
+  text-align: center;
+}
+
+.cupa-gold {
+  color: var(--gold);
+  font-weight: 700;
+}
+
+.cupa-hint {
+  font-size: 14px;
+  text-align: center;
+}
+
+.cupa-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.cupa-hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  margin: 0 -20px 4px;
+  padding: 16px 20px 24px;
+  background: var(--petrol);
+  color: var(--paper);
+  text-align: center;
+}
+
+.cupa-rule {
+  width: min(260px, 70%);
+  height: 13px;
+  background:
+    linear-gradient(var(--gold), var(--gold)) left center / calc(50% - 14px) 1px no-repeat,
+    linear-gradient(var(--gold), var(--gold)) right center / calc(50% - 14px) 1px no-repeat;
+}
+
+.cupa-rule::before {
+  content: '';
+  display: block;
+  width: 9px;
+  height: 9px;
+  margin: 2px auto;
+  background: var(--gold);
+  transform: rotate(45deg);
+}
+
+/* The inner sheet is slightly larger than the ring, which crops the white margin of each cell. */
+.cupa-medallion {
+  position: relative;
+  flex: none;
+  width: var(--size);
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: 50%;
+  background: var(--gold);
+  box-shadow: 0 0 0 2px var(--gold);
+}
+
+.cupa-medallion > div {
+  position: absolute;
+  inset: -3%;
+  background: url('./assets/medallions.webp') var(--sprite-x) var(--sprite-y) / 400% 300% no-repeat;
+}
+
+/* --- Controls --- */
+.cupa-button {
+  width: 100%;
+  min-height: 56px;
+  padding: 12px 20px;
+  border-radius: 12px;
+  background: var(--teal);
+  color: #fff;
+  font-weight: 700;
+}
+
+.cupa-button--gold {
+  background: var(--gold);
+  color: var(--petrol);
+}
+
+.cupa-button--dark {
+  margin-top: auto;
+  background: var(--petrol);
+  color: var(--gold);
+}
+
+.cupa-button--quiet {
+  background: transparent;
+  box-shadow: inset 0 0 0 2px var(--petrol);
+  color: var(--petrol);
+}
+
+.cupa-button--big {
+  min-height: 76px;
+  font: 700 26px/1.2 var(--display);
+}
+
+.cupa-button--big small {
+  margin-top: 4px;
+  font: 700 15px/1.3 var(--body);
+}
+
+.cupa-button:active:not(:disabled) {
+  filter: brightness(0.92);
+}
+
+.cupa-button:disabled {
+  background: #d8d6c8;
+  box-shadow: none;
+  color: #545f5c;
+}
+
+.cupa-link {
+  padding: 8px;
+  background: none;
+  color: var(--teal);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.cupa-chip {
+  padding: 8px 14px;
+  border-radius: 22px;
+  background: var(--gold);
+  color: var(--petrol);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.cupa-chip--strong {
+  background: var(--alarm);
+  color: #fff;
+}
+
+.cupa-notice {
+  padding: 12px 16px;
+  border-left: 4px solid var(--alarm);
+  background: #fbe6dc;
+  color: var(--ink);
+  font-size: 15px;
+  text-align: left;
+}
+
+.cupa-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+}
+
+.cupa-form label {
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.cupa-input,
+.cupa-field {
+  width: 100%;
+  min-height: 56px;
+  border: 2px solid var(--teal);
+  background: #fff;
+  color: var(--ink);
+}
+
+.cupa-input {
+  padding: 8px 16px;
+  border-radius: 0;
+  font-size: 18px;
+}
+
+/* --- Home --- */
+.cupa-home {
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding: calc(24px + env(safe-area-inset-top)) 24px calc(24px + env(safe-area-inset-bottom));
+  background: var(--petrol);
+  color: var(--paper);
+  text-align: center;
+}
+
+.cupa-home h1 {
+  font-size: 34px;
+}
+
+.cupa-home__place {
+  color: var(--gold);
+  font-weight: 700;
+}
+
+.cupa-home .cupa-button {
+  margin-top: 8px;
+}
+
+.cupa-home label {
+  text-align: left;
+}
+
+/* --- Names and lobby --- */
+.cupa-names,
+.cupa-seats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.cupa-name {
+  min-height: 76px;
+  padding: 12px 8px;
+  border-radius: 12px;
+  background: var(--sand);
+  color: var(--ink);
+  font-size: 19px;
+  font-weight: 700;
+}
+
+.cupa-name[data-state='taken'],
+.cupa-name:disabled {
+  background: var(--mist);
+}
+
+.cupa-name[data-state='selected'] {
+  background: var(--teal);
+  color: #fff;
+}
+
+.cupa-seats {
+  gap: 8px;
+}
+
+.cupa-seats li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 8px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--mist);
+  font-weight: 700;
+}
+
+.cupa-seats li[data-state='free'] {
+  background: none;
+  box-shadow: inset 0 0 0 1px #b9b59f;
+  font-weight: 400;
+}
+
+.cupa-seats li[data-state='mine'] {
+  background: var(--mine);
+}
+
+.cupa-rules {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 15px;
+}
+
+.cupa-rules dl {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  border-block: 1px solid var(--gold);
+  text-align: center;
+}
+
+.cupa-rules dl > div {
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: flex-end;
+  padding: 8px 2px;
+}
+
+.cupa-rules dt {
+  font-size: 13px;
+}
+
+.cupa-rules dd {
+  color: var(--teal);
+  font: 700 24px/1.2 var(--display);
+}
+
+/* --- Countdown --- */
+.cupa-countdown {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding: 24px 24px calc(24px + env(safe-area-inset-bottom));
+  background: var(--petrol);
+  box-shadow: inset 0 0 0 12px var(--petrol), inset 0 0 0 13px var(--gold);
+  color: var(--paper);
+  text-align: center;
+}
+
+.cupa-digit {
+  height: 176px;
+  color: var(--gold);
+  font: 700 176px/1 var(--display);
+}
+
+.cupa-digit span {
+  display: inline-block;
+}
+
+/* --- Question --- */
+.cupa-question {
+  gap: 12px;
+  padding-top: 12px;
+}
+
+/* Sticky: the time left stays visible when the keyboard pushes the question up. */
+.cupa-question__meta {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 -20px;
+  padding: 4px 20px;
+  background: var(--paper);
+  color: var(--teal);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.cupa-timer {
+  flex: none;
+  min-width: 72px;
+  padding: 6px 12px;
+  border-radius: 10px;
+  background: var(--petrol);
+  color: #fff;
+  font-size: 18px;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.cupa-timer[data-late='true'] {
+  background: var(--alarm);
+}
+
+.cupa-progress {
+  height: 8px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: #ddd8c6;
+}
+
+.cupa-progress > div {
+  height: 100%;
+  background: var(--teal);
+  transform-origin: left;
+}
+
+.cupa-question h1 {
+  margin: 4px 0;
+  overflow-wrap: anywhere;
+}
+
+.cupa-question h1[data-long='true'] {
+  font-size: 24px;
+}
+
+.cupa-field {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-right: 16px;
+}
+
+.cupa-field:focus-within {
+  outline: 3px solid var(--gold);
+}
+
+.cupa-field[data-invalid='true'] {
+  border-color: var(--alarm);
+}
+
+.cupa-field input {
+  flex: 1;
+  min-width: 0;
+  min-height: 56px;
+  padding: 0 0 0 16px;
+  border: 0;
+  outline: none;
+  background: none;
+  font-size: 28px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.cupa-field span {
+  max-width: 45%;
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: right;
+}
+
+.cupa-sent {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 20px;
+  border: 1px solid var(--gold);
+  background: var(--mist);
+  text-align: center;
+}
+
+.cupa-sent__value {
+  font: 700 32px/1.2 var(--display);
+  overflow-wrap: anywhere;
+}
+
+/* --- Results --- */
+.cupa-answer {
+  font-size: 34px;
+  overflow-wrap: anywhere;
+}
+
+.cupa-earned {
+  font-size: 22px;
+}
+
+.cupa-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  border-bottom: 1px solid #cfc8b0;
+}
+
+.cupa-tabs button {
+  background: none;
+  border-bottom: 3px solid transparent;
+}
+
+.cupa-tabs button[aria-pressed='true'] {
+  border-color: var(--teal);
+  color: var(--teal);
+  font-weight: 700;
+}
+
+.cupa-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.cupa-prompt {
+  font-size: 15px;
+}
+
+.cupa-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.cupa-table caption {
+  padding: 4px 0 8px;
+  text-align: left;
+}
+
+.cupa-table th,
+.cupa-table td {
+  padding: 8px 6px;
+  border-bottom: 1px solid #e6dfc8;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+
+.cupa-table thead th {
+  font-size: 13px;
+  font-weight: 400;
+}
+
+.cupa-table tr > :last-child {
+  text-align: right;
+}
+
+.cupa-table strong {
+  color: var(--teal);
+}
+
+.cupa-table tr[data-mine='true'] > * {
+  background: var(--mine);
+}
+
+.cupa-fact {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px;
+  border: 1px solid var(--gold);
+  overflow-wrap: anywhere;
+}
+
+.cupa-fact a {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  font-weight: 700;
+}
+
+.cupa-podium {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+}
+
+.cupa-podium ol {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+}
+
+.cupa-podium li {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 8px;
+  max-width: 180px;
+  min-width: 0;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+  text-align: center;
+}
+
+.cupa-podium li strong {
+  display: grid;
+  min-height: 56px;
+  place-items: center;
+  background: var(--petrol);
+  color: var(--gold);
+  font: 700 28px/1 var(--display);
+}
+
+.cupa-podium li[data-place='1'] strong {
+  min-height: 96px;
+  background: var(--gold);
+  color: var(--petrol);
+  font-size: 40px;
+}
+
+.cupa-podium li[data-place='2'] strong {
+  min-height: 72px;
+}
+
+/* --- Dialog: anchored to the top, away from the buttons that open it --- */
+.cupa-dialog {
+  width: min(520px, calc(100% - 32px));
+  max-height: calc(100dvh - 48px);
+  margin: calc(24px + env(safe-area-inset-top)) auto auto;
+  padding: 24px;
+  overflow-y: auto;
+  border: 2px solid var(--gold);
+  border-radius: 16px;
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.cupa-dialog[open] {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  text-align: center;
+}
+
+.cupa-dialog::backdrop {
+  background: rgb(7 52 55 / 80%);
+}
+
+.cupa-list {
+  width: 100%;
+}
+
+.cupa-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 0;
+  border-bottom: 1px solid #e6dfc8;
+  font-weight: 700;
+  text-align: left;
+}
+
+/* Wide screens: the question on the left, the standings beside it, no tabs. */
+@media (min-width: 900px) {
+  .cupa-page:has(.cupa-panels) {
+    max-width: 1040px;
+  }
+
+  .cupa-tabs {
+    display: none;
+  }
+
+  .cupa-panels {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-items: start;
+    gap: 40px;
+  }
+}
+
+@media (max-width: 899.98px) {
+  .cupa-panels[data-tab='question'] > [data-panel='standings'],
+  .cupa-panels[data-tab='standings'] > [data-panel='question'] {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

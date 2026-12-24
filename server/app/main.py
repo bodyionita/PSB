@@ -19,6 +19,8 @@ from .chat.distiller import ChatDistillerService
 from .chat.service import build_chat_service
 from .chat.store import PgChatStore
 from .config import Settings, get_settings
+from .cupa.events import GameEvents
+from .cupa.service import CupaService
 from .db import Database
 from .dedup.store import PgDedupStore
 from .dedup.sweep import DedupSweepService
@@ -55,6 +57,7 @@ from .routers import (
     auth,
     capture,
     chat,
+    cupa,
     health,
     media,
     meta,
@@ -148,6 +151,15 @@ async def lifespan(app: FastAPI):
     app.state.job_runner = JobRunner()
 
     app.state.auth_service = AuthService(db, settings)
+    # Cupa Faraonului (ADR-066): isolated live quiz, off unless CUPA_ENABLED. A broken quiz config
+    # disables the quiz only.
+    app.state.cupa_service = CupaService(settings, db)
+    app.state.cupa_events = GameEvents(app.state.cupa_service)
+    if app.state.cupa_service.problem:
+        logging.getLogger(__name__).error("cupa: disabled, %s", app.state.cupa_service.problem)
+    elif app.state.cupa_service.available:
+        app.state.cupa_events.close_on_shutdown_signal()
+
     app.state.login_rate_limiter = RateLimiter(
         max_events=settings.login_rate_limit_per_min, window_seconds=60.0
     )
@@ -626,6 +638,7 @@ async def lifespan(app: FastAPI):
             # safe.)
             if scheduler is not None:
                 scheduler.shutdown()
+            await app.state.cupa_events.stop()
             await reindex_service.drain()
             await reprocess_service.drain()
             await app.state.tag_consolidation_service.drain()
@@ -680,6 +693,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(admin.router, prefix=settings.api_prefix)
     app.include_router(agents.router, prefix=settings.api_prefix)
     app.include_router(pipelines.router, prefix=settings.api_prefix)
+    app.include_router(cupa.router, prefix=settings.api_prefix)
 
     # OAuth 2.1 authorization-server + discovery routes live at the ROOT, not under /api/v1 — a
     # connector expects `/.well-known/oauth-*`, `/authorize`, `/token`, `/register` at the origin
