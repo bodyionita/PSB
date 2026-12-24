@@ -61,6 +61,8 @@ the question. Rounds can have any size. `check FILE NAME` validates a set withou
 - `cupa status` shows phase and seats. A restart or redeploy does not lose the game: phases are
   derived from stored times.
 - Lost phone: the host frees the seat (button "Gazda"), and the player picks the name again.
+- Button "Iesi" ends the session on that phone and frees its name, in any phase. Answers and points
+  stay with the name. Coming back needs the group code, and for the host also the host code.
 - Lost host phone: open the page on another one, pick the host name, type the host code.
 - Starting over: button "Gazda", then "Reseteaza partida", in any phase. Everyone returns to the
   lobby with the name they had, and the host can pick another set.

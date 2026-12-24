@@ -75,6 +75,7 @@ async function command<T>(path: string, body: unknown, attempts = 4): Promise<T>
 export const cupaApi = {
   status: () => call<Status>('status'),
   enter: (code: string) => command<Status>('enter', { code }),
+  logout: () => command<Status>('logout', {}),
   snapshot: () => call<Snapshot>('snapshot'),
   join: (gameId: string, seat: number, hostCode: string | null) =>
     command<Snapshot>('join', { gameId, seat, hostCode }),
