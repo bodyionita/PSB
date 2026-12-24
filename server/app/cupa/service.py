@@ -216,6 +216,14 @@ class CupaService:
             if seat["session_id"] is not None:
                 await self._free(conn, game, seat)
 
+    async def logout(self, session: GameSession) -> None:
+        """End a phone's session and free its seat, in any phase. The seat keeps its answers."""
+        async with self._locked() as (conn, game, _):
+            me = await self._participant(conn, game, session)
+            if me is not None:
+                await self._free(conn, game, me)
+            await conn.execute("DELETE FROM cupa_sessions WHERE id = $1", session.id)
+
     async def _free(
         self, conn: asyncpg.Connection, game: asyncpg.Record, seat: asyncpg.Record
     ) -> None:

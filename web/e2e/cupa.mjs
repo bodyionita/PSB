@@ -348,6 +348,39 @@ async function live() {
   assert.equal(held, true);
   assert.equal(await bob.page.getByLabel(/^Estimarea ta/).count(), 0);
 
+  // Bob logs out between questions (the first response is lost), and takes his seat back.
+  let lostLogouts = 0;
+  await bob.page.route('**/logout', async (route) => {
+    if (lostLogouts > 0) return route.continue();
+    lostLogouts += 1;
+    await route.fetch();
+    return route.abort();
+  });
+  await button(bob, 'Iesi').click();
+  await bob.page.getByText('Raspunsurile si punctele raman').waitFor();
+  await button(bob, 'Da, ies').click();
+  await button(bob, 'The Price Is Right').waitFor();
+  assert.equal(await bob.page.getByText('Reia ca').count(), 0);
+  await enter(bob);
+  await button(bob, /^Bob Liber/).click();
+  await button(bob, 'Continua ca Bob').click();
+  await results(bob, 2);
+  log('logout with a lost response, then back in the same seat');
+
+  // The host as well, and only the host code gives the seat back.
+  await button(host, 'Iesi').click();
+  await host.page.getByText('si de codul de gazda').waitFor();
+  await shot(host, '03-logout-dialog');
+  await button(host, 'Renunta').click();
+  await button(host, 'Iesi').click();
+  await button(host, 'Da, ies').click();
+  await button(host, 'The Price Is Right').waitFor();
+  await enter(host);
+  await button(host, /^Gazda/).click();
+  await host.page.getByLabel('Codul de gazda').fill(HOST_CODE);
+  await button(host, 'Continua ca Gazda').click();
+  await results(host, 2);
+
   // A phone whose session is gone is sent to the front page, and one correct code brings it back.
   await bob.context.clearCookies();
   await button(bob, 'The Price Is Right').click();

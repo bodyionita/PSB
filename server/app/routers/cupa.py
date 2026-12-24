@@ -124,6 +124,30 @@ async def enter(
     return StatusResponse(enabled=True, session="entered")
 
 
+@router.post("/logout", response_model=StatusResponse, dependencies=_write)
+async def logout(
+    request: Request,
+    response: Response,
+    cupa: Cupa,
+    hub: Events,
+    settings: Settings = Depends(get_settings),
+) -> StatusResponse:
+    """Needs no live session, so that a retry after a lost response succeeds as well."""
+    cupa.require_available()
+    session = await cupa.session(request.cookies.get(settings.cupa_session_cookie_name))
+    if session is not None:
+        await cupa.logout(session)
+        hub.notify()
+    response.delete_cookie(
+        key=settings.cupa_session_cookie_name,
+        httponly=True,
+        secure=settings.session_cookie_secure,
+        samesite="lax",
+        path=f"{settings.api_prefix}/cupa-faraonului",
+    )
+    return StatusResponse(enabled=True)
+
+
 @router.get("/snapshot", response_model=Snapshot)
 async def snapshot(player: Player, cupa: Cupa) -> Snapshot:
     return await cupa.snapshot(player)

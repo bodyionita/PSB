@@ -2,6 +2,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { cupaApi } from './api';
 import { HostPanel } from './HostPanel';
+import { Logout } from './Logout';
 import { CountdownScreen } from './screens/CountdownScreen';
 import { HomeScreen } from './screens/HomeScreen';
 import { IdentityScreen } from './screens/IdentityScreen';
@@ -72,6 +73,13 @@ export function CupaApp() {
         <strong>Cupa Faraonului</strong>
         {game?.me && <span>{game.me.name}</span>}
         {game?.allowedActions.includes('release') && <HostPanel live={live} game={game} />}
+        <Logout
+          game={game}
+          onDone={(next) => {
+            client.setQueryData(['cupa', 'status'], next); // or the front page would offer the old name
+            go(false);
+          }}
+        />
       </header>
       {error && (
         <p className="cupa-strip" role="status">

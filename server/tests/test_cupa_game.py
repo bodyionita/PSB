@@ -289,6 +289,48 @@ async def test_a_wrong_pick_can_be_undone_only_before_the_start(world):
     assert (await player.post("leave", game)).json()["code"] == "ALREADY_STARTED"
 
 
+async def test_logout_frees_the_seat_in_any_phase_and_keeps_its_points(world):
+    stranger = world.phone(5)
+    assert (await stranger.post("logout", {})).status_code == 200  # nothing to end
+    await stranger.enter()
+    await stranger.join()
+    await stranger.post("logout", {})  # in the lobby the name is free again at once
+
+    host, player, _ = await world.opened(3)
+    assert {s["state"] for s in host.snap["roster"] if s["seat"] == 5} == {"free"}
+    await player.answer("100")
+    seat = player.seat
+
+    cookies = dict(player.http.cookies)
+    gone = await player.post("logout", {})
+    assert gone.json() == {"enabled": True, "session": "none", "name": None}
+    assert not player.http.cookies
+    player.http.cookies.update(cookies)  # the old cookie is worthless, not just forgotten
+    assert (await player.http.get(f"{BASE}/snapshot")).json()["code"] == "NO_SESSION"
+    assert (await player.post("logout", {})).status_code == 200  # a retry after a lost response
+
+    roster = {s["seat"]: s for s in (await host.look())["roster"]}
+    assert roster[seat]["state"] == "free" and roster[seat]["inLot"]
+    player.http.cookies.clear()
+    await player.enter()
+    assert (await player.join(seat=seat)).json()["ownSubmission"] == "100"
+
+    # The host too, and the code is needed again.
+    await host.post("logout", {})
+    await host.enter()
+    assert (await host.join()).json()["code"] == "BAD_CODE"
+    assert (await host.join(code=HOST)).json()["me"]["isHost"]
+
+
+async def test_logout_from_another_site_is_refused(world):
+    _, player = await world.seated(2)
+    response = await player.http.post(
+        f"{BASE}/logout", json={}, headers={"Origin": "https://evil.example"}
+    )
+    assert response.json()["code"] == "BAD_ORIGIN"
+    assert (await player.look())["me"]
+
+
 # --- host commands ---------------------------------------------------------------------------
 
 
