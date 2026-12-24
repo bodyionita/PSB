@@ -1,6 +1,6 @@
 // Wire types of /api/v1/cupa-faraonului (server: app/cupa/models.py). Decimals travel as strings.
 export type Phase = 'LOBBY' | 'COUNTDOWN' | 'OPEN' | 'RESULTS' | 'FINISHED';
-export type Action = 'join' | 'leave' | 'start' | 'answer' | 'next' | 'release' | 'newGame';
+export type Action = 'join' | 'leave' | 'start' | 'answer' | 'next' | 'release' | 'newGame' | 'reset';
 
 export interface Status {
   enabled: boolean;
@@ -27,6 +27,7 @@ export interface Standing {
 
 export interface Result {
   correct: string;
+  maxPoints: number;
   fact: string;
   sourceTitle: string;
   sourceUrl: string;
@@ -42,6 +43,20 @@ export interface Result {
   roundStandings: Standing[] | null;
 }
 
+export interface QuestionSet {
+  id: string;
+  name: string;
+  questions: number;
+  demo: boolean;
+  played: boolean;
+}
+
+export interface Question {
+  prompt: string;
+  hint: string | null;
+  unit: string;
+}
+
 export interface Snapshot {
   gameId: string;
   gameNumber: number;
@@ -49,7 +64,8 @@ export interface Snapshot {
   revision: number;
   phase: Phase;
   demo: boolean;
-  packReady: boolean;
+  /** For the host, in the lobby. */
+  sets: QuestionSet[];
   serverNow: number;
   opensAt: number | null;
   closesAt: number | null;
@@ -60,7 +76,7 @@ export interface Snapshot {
   answeredCount: number;
   roster: Seat[];
   me: { seat: number; name: string; isHost: boolean; inLot: boolean } | null;
-  question: { prompt: string; unit: string } | null;
+  question: Question | null;
   ownSubmission: string | null;
   result: Result | null;
   allowedActions: Action[];

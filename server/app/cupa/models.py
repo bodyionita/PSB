@@ -19,7 +19,7 @@ class Phase(StrEnum):
     FINISHED = "FINISHED"  # the results of the last question, plus the final standings
 
 
-Action = Literal["join", "leave", "start", "answer", "next", "release", "newGame"]
+Action = Literal["join", "leave", "start", "answer", "next", "release", "newGame", "reset"]
 
 
 class Wire(BaseModel):
@@ -52,17 +52,23 @@ class AnswerRequest(Wire):
     value: str = Field(max_length=40)
 
 
-class HostCommand(Wire):
-    """What the host's screen showed when they confirmed. The server derives the target itself."""
+class ResetRequest(Wire):
+    """Names only the game: a question that closes behind the dialog must not void the reset."""
 
     expected_game_id: UUID
-    expected_phase: Phase
-    expected_question_index: int
-    expected_revision: int
     idempotency_key: UUID
 
 
+class HostCommand(ResetRequest):
+    """What the host's screen showed when they confirmed. The server derives the target itself."""
+
+    expected_phase: Phase
+    expected_question_index: int
+    expected_revision: int
+
+
 class StartRequest(HostCommand):
+    set_id: UUID
     absent_seats: list[int] = Field(default=[], max_length=50)
 
 
@@ -97,8 +103,19 @@ class RoundView(Wire):
     title: str
 
 
+class SetView(Wire):
+    """A question set the host can start, in numbers."""
+
+    id: UUID
+    name: str
+    questions: int
+    demo: bool
+    played: bool  # some of its answers were already shown in a game
+
+
 class QuestionView(Wire):
     prompt: str
+    hint: str | None
     unit: str
 
 
@@ -120,6 +137,7 @@ class StandingRow(Wire):
 
 class ResultView(Wire):
     correct: str
+    max_points: int  # for a perfect game so far
     fact: str
     source_title: str
     source_url: str
@@ -136,13 +154,13 @@ class Snapshot(Wire):
     revision: int
     phase: Phase
     demo: bool
-    pack_ready: bool
+    sets: list[SetView]  # for the host, in the lobby
     server_now: float  # epoch milliseconds, like the two below
     opens_at: float | None
     closes_at: float | None
     round: RoundView | None
     question_index: int
-    total: int
+    total: int  # 0 until a set is chosen by starting
     lot_size: int
     answered_count: int
     roster: list[SeatView]

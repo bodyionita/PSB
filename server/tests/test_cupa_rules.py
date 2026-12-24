@@ -28,19 +28,24 @@ def test_kit_accuracy_cases(case):
 @pytest.mark.parametrize(
     ("estimate", "points"),
     [
-        ("100", 5),
-        ("95", 3),
-        ("105", 3),
-        ("94.9999", 2),
-        ("105.0001", 2),
-        ("80", 2),
-        ("120", 2),
-        ("79.9999", 1),
-        ("120.0001", 1),
-        ("70", 1),
-        ("130", 1),
-        ("69.9999", 0),
-        ("130.0001", 0),
+        ("100", 7),
+        ("95", 4),
+        ("105", 4),
+        ("94.9999", 3),
+        ("105.0001", 3),
+        ("80", 3),
+        ("120", 3),
+        ("79.9999", 2),
+        ("120.0001", 2),
+        ("70", 2),
+        ("130", 2),
+        ("69.9999", 1),
+        ("130.0001", 1),
+        ("50", 1),
+        ("150", 1),
+        ("49.9999", 0),
+        ("150.0001", 0),
+        ("0", 0),
         ("999999999999.999999", 0),
     ],
 )
@@ -50,10 +55,10 @@ def test_thresholds_are_inclusive_and_symmetric(estimate, points):
 
 def test_scoring_is_exact_at_the_largest_and_smallest_magnitudes():
     big = Decimal("999999999999.999999")
-    assert score(big, big) == 5
-    assert score(big, big - Decimal("0.000001")) == 3
+    assert score(big, big) == 7
+    assert score(big, big - Decimal("0.000001")) == 4
     tiny = Decimal("0.000001")
-    assert score(tiny, tiny) == 5
+    assert score(tiny, tiny) == 7
     assert score(tiny, Decimal("0.000002")) == 0
 
 
@@ -88,6 +93,8 @@ def test_parse_rejects_everything_else(raw):
         ("100", "105.0001", "5,0001%"),
         ("100", "94.9999", "5,0001%"),
         ("100", "104.99", "4,99%"),
+        ("100", "150", "50%"),
+        ("100", "150.0001", "50,0001%"),
         ("100", "100.01", "0,01%"),
         ("3", "4", "33,3%"),
         ("1", "3", "200%"),
@@ -102,11 +109,11 @@ def test_error_label_never_crosses_a_boundary(correct, estimate, label):
 
 
 def test_equal_scores_share_a_place_whatever_the_exact_count():
-    # Seat 1: 5 + 1. Seat 2: 3 + 3. Seat 3: 2. Seat 4: nothing.
-    table = standings([(1, 5), (1, 1), (2, 3), (2, 3), (3, 2), (4, 0)])
+    # Seat 1: 7 + 1. Seat 2: 4 + 4. Seat 3: 2. Seat 4: nothing.
+    table = standings([(1, 7), (1, 1), (2, 4), (2, 4), (3, 2), (4, 0)])
     assert [(s.place, s.seat, s.points, s.exact) for s in table] == [
-        (1, 1, 6, 1),
-        (1, 2, 6, 0),
+        (1, 1, 8, 1),
+        (1, 2, 8, 0),
         (3, 3, 2, 0),
         (4, 4, 0, 0),
     ]
@@ -121,7 +128,37 @@ def _demo() -> dict:
 
 def test_demo_pack_is_valid_even_with_a_bom():
     pack = load_pack(b"\xef\xbb\xbf" + DEMO.read_bytes())
-    assert pack.demo and len(pack.questions) == 20
+    assert pack.demo and len(pack.questions) == 26 and pack.rounds == 5
+
+
+def test_a_bare_list_is_a_real_set_versioned_by_its_content():
+    questions = _demo()["questions"]
+    questions[1]["correctDecimal"] = 2.5
+    questions[2]["correctDecimal"] = 5  # numbers are as good as text, and stay exact
+    questions[3]["conversion"] = {"unitsPerEuro": "4.97"}
+    questions[4]["contextSources"] = [{"sourceTitle": "x"}]
+    questions[5]["promptRo"] = "Intrebare demo 6 despre „Café Müller” in m²?"
+    questions.reverse()  # the order in the file does not matter
+    with pytest.raises(PackError):  # the host picks by name, so there must be one
+        load_pack(json.dumps(questions).encode())
+    pack = load_pack(json.dumps(questions).encode(), "Setul 1")
+    assert pack.name == "Setul 1" and not pack.demo and pack.version.startswith("set-")
+    assert [q.id for q in pack.questions] == [f"demo-{i:02}" for i in range(1, 27)]
+    assert [q.correct_decimal for q in pack.questions[1:3]] == ["2.5", "5"]
+    renamed = load_pack(json.dumps(questions).encode(), "Rezerva")
+    assert (renamed.version, renamed.digest) == (pack.version, pack.digest)
+    questions[0]["factRo"] += " Altfel."
+    assert load_pack(json.dumps(questions).encode(), "Setul 1").version != pack.version
+
+
+@pytest.mark.parametrize("sizes", [(1,), (3, 1), (7, 7, 7)])
+def test_a_set_can_have_any_shape(sizes):
+    raw = _demo()
+    shape = [(r, p) for r, size in enumerate(sizes, 1) for p in range(1, size + 1)]
+    raw["questions"] = raw["questions"][: len(shape)]
+    for question, (number, position) in zip(raw["questions"], shape, strict=True):
+        question.update(round=number, position=position, roundTitleRo=f"Runda {number}")
+    assert load_pack(json.dumps(raw).encode()).rounds == len(sizes)
 
 
 @pytest.mark.parametrize(
@@ -130,13 +167,17 @@ def test_demo_pack_is_valid_even_with_a_bom():
         (3, "correctDecimal", "0"),
         (3, "correctDecimal", "-4"),
         (3, "correctDecimal", "1,5"),
-        (3, "correctDecimal", 5),
+        (3, "correctDecimal", True),
+        (3, "correctDecimal", 1e30),
+        (3, "hintRo", ""),
+        (3, "roundTitleRo", "Alta runda"),
         (3, "unit", ""),
         (3, "sourceUrl", "http://example.com"),
         (3, "referenceDate", "ieri"),
         (3, "promptRo", "Ce lungime are SECRETUL în kilometri?"),
-        (3, "round", 2),
-        (3, "position", 4),
+        (3, "round", 1),
+        (3, "round", 6),
+        (3, "position", 2),
         (3, "id", "demo-01"),
         (3, "surprise", "x"),
     ],
@@ -150,11 +191,19 @@ def test_bad_packs_are_rejected_without_echoing_content(position, field, value):
     assert "Intrebare demo" not in str(caught.value)
 
 
-def test_a_short_pack_and_broken_json_are_rejected():
+def test_gaps_empty_sets_and_broken_json_are_rejected():
     raw = _demo()
-    raw["questions"].pop()
-    with pytest.raises(PackError):
-        load_pack(json.dumps(raw).encode())
+    missing_question = {**raw, "questions": raw["questions"][:4] + raw["questions"][5:]}
+    missing_round = {**raw, "questions": raw["questions"][2:]}
+    for bad in (
+        missing_question,
+        missing_round,
+        {**raw, "questions": []},
+        {**raw, "name": " "},
+        [],
+    ):
+        with pytest.raises(PackError):
+            load_pack(json.dumps(bad).encode())
     with pytest.raises(PackError):
         load_pack(b"{")
 

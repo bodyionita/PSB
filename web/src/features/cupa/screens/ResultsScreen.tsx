@@ -81,7 +81,7 @@ export function ResultsScreen({
             title={finished ? 'Clasament final' : `Clasament dupa ${game.questionIndex}`}
             rows={result.standings}
             mySeat={mySeat}
-            outOf={finished ? 100 : undefined}
+            outOf={finished ? result.maxPoints : undefined}
           />
           {finished && result.roundStandings && (
             <Table
@@ -155,6 +155,7 @@ function QuestionResult({
   return (
     <>
       <p className="cupa-prompt">{game.question?.prompt}</p>
+      {game.question?.hint && <p className="cupa-clue">{game.question.hint}</p>}
       <table className="cupa-table">
         <caption>Rezultatele intrebarii</caption>
         <thead>

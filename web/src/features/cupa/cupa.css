@@ -448,7 +448,7 @@ h2:focus {
 
 .cupa-rules dl {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(5, 1fr);
   border-block: 1px solid var(--gold);
   text-align: center;
 }
@@ -643,6 +643,12 @@ h2:focus {
   font-size: 15px;
 }
 
+.cupa-clue {
+  color: var(--teal);
+  font-size: 15px;
+  font-weight: 700;
+}
+
 .cupa-table {
   width: 100%;
   border-collapse: collapse;
@@ -765,6 +771,61 @@ h2:focus {
 
 .cupa-dialog::backdrop {
   background: rgb(7 52 55 / 80%);
+}
+
+.cupa-dialog h3 {
+  margin: 0;
+  font-size: 18px;
+}
+
+/* The host's choice of question set. */
+.cupa-sets {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.cupa-sets legend {
+  padding: 0 0 8px;
+  font-weight: 700;
+}
+
+.cupa-sets label {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  padding: 8px 16px;
+  border: 2px solid var(--teal);
+  border-radius: 12px;
+  background: #fff;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.cupa-sets label:has(:checked) {
+  border-color: var(--gold);
+  background: var(--mine);
+}
+
+.cupa-sets label:focus-within {
+  outline: 3px solid var(--gold);
+  outline-offset: 2px;
+}
+
+.cupa-sets input {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  accent-color: var(--teal);
+}
+
+.cupa-sets small {
+  display: block;
+  font-weight: 400;
 }
 
 .cupa-list {
