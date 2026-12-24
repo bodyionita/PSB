@@ -27,6 +27,16 @@
 		reverse_proxy api:8000
 	}
 
+	# Cupa Faraonului (ADR-066): a public page with its own HTML entry, on a fixed extensionless URL
+	# (it is printed as a QR code). Must not fall through to the PWA below, which asks for a login.
+	@cupa path /cupa-faraonului /cupa-faraonului/
+	handle @cupa {
+		root * /srv/web
+		rewrite * /cupa-faraonului/index.html
+		header Cache-Control no-cache
+		file_server
+	}
+
 	# PWA static assets + SPA fallback (client-side routing).
 	handle {
 		root * /srv/web

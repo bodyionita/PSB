@@ -1,4 +1,4 @@
-/* eslint config (classic) — strict TS + React hooks rules. */
+/* Classic ESLint config — strict TS + React hooks rules. */
 module.exports = {
   root: true,
   env: { browser: true, es2022: true },
@@ -10,7 +10,12 @@ module.exports = {
   parserOptions: { ecmaVersion: 'latest', sourceType: 'module' },
   plugins: ['@typescript-eslint', 'react-hooks', 'react-refresh'],
   settings: { react: { version: '18.3' } },
-  ignorePatterns: ['dist', '.eslintrc.cjs', 'vite.config.ts'],
+  // Config files are linted too: the pre-commit hook rejects a staged file that ESLint ignores.
+  ignorePatterns: ['dist', '!.eslintrc.cjs'],
+  overrides: [
+    { files: ['.eslintrc.cjs', 'vite.config.ts'], env: { node: true } },
+    { files: ['*.cjs'], rules: { '@typescript-eslint/no-var-requires': 'off' } },
+  ],
   rules: {
     ...require('eslint-plugin-react-hooks').configs.recommended.rules,
     'react-refresh/only-export-components': ['warn', { allowConstantExport: true }],
